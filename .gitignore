@@ -1,0 +1,11 @@
+node_modules/
+.dart_tool/
+build/
+.env
+__pycache__/
+.pytest_cache/
+*.log
+.firebase/
+firebase_ready.txt
+emulator-data/
+WEBSITE/

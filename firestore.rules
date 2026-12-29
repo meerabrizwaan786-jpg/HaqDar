@@ -1,0 +1,84 @@
+rules_version = '2';
+// The app can only READ. Every change goes through Cloud Functions, so totals,
+// statuses and audit logs can never be edited from a device.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function me() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    function isAdmin() {
+      return signedIn() && me().role == 'admin' && me().status == 'active';
+    }
+    function ownsOrg(orgId) {
+      return signedIn() && me().role == 'organization' && me().orgId == orgId;
+    }
+
+    match /users/{uid} {
+      allow read: if (signedIn() && request.auth.uid == uid) || isAdmin();
+    }
+    match /organizations/{orgId} {
+      allow read: if resource.data.verified == true || ownsOrg(resource.data.orgId) || isAdmin();
+    }
+    match /organizations_private/{orgId} {
+      allow read: if ownsOrg(resource.data.orgId) || isAdmin();
+    }
+    match /campaigns/{campaignId} {
+      allow read: if resource.data.visible == true || ownsOrg(resource.data.orgId) || isAdmin();
+    }
+    match /expenses/{expenseId} {
+      allow read: if resource.data.visible == true || ownsOrg(resource.data.orgId) || isAdmin();
+    }
+    match /receipts/{receiptId} {
+      allow read: if ownsOrg(resource.data.orgId) || isAdmin();
+    }
+    match /donations/{donationId} {
+      allow read: if (signedIn() && resource.data.donorUid == request.auth.uid)
+                  || ownsOrg(resource.data.orgId) || isAdmin();
+    }
+    match /payments/{donationId} {
+      allow read: if (signedIn() && resource.data.donorUid == request.auth.uid) || isAdmin();
+    }
+    // Verified accounts only: donors need these to send a bank transfer.
+    match /bank_accounts/{orgId} {
+      allow read: if signedIn();
+    }
+    match /bank_requests/{orgId} {
+      allow read: if ownsOrg(orgId) || isAdmin();
+    }
+    match /notifications/{notificationId} {
+      allow read: if signedIn() && resource.data.userId == request.auth.uid;
+    }
+    match /beneficiaries/{beneficiaryId} {
+      allow read: if ownsOrg(resource.data.orgId) || isAdmin();
+    }
+    match /complaints/{complaintId} {
+      allow read: if (signedIn() && resource.data.donorUid == request.auth.uid) || isAdmin();
+    }
+    match /reports/{reportId} {
+      allow read: if resource.data.visible == true || ownsOrg(resource.data.orgId) || isAdmin();
+    }
+    match /impact_stories/{storyId} {
+      allow read: if resource.data.visible == true || ownsOrg(resource.data.orgId) || isAdmin();
+    }
+    // Amount, campaign and date only. Nothing here identifies a donor.
+    match /donation_records/{recordId} {
+      allow read: if true;
+    }
+    match /monthly_stats/{month} {
+      allow read: if true;
+    }
+    match /ai_alerts/{alertId} {
+      allow read: if isAdmin();
+    }
+    match /risk_scores/{scoreId} {
+      allow read: if isAdmin();
+    }
+    match /audit_logs/{logId} {
+      allow read: if isAdmin();
+    }
+    // Anything not listed here (files, push_tokens, assistant_logs) is closed.
+  }
+}
