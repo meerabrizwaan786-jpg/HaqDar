@@ -1,193 +1,195 @@
 # HaqDar
 
-AI-Powered Donation Tracking and Financial Accountability System.
-Flutter (Android + Web), Firebase (Auth, Firestore, Storage, Functions, Messaging) aur optional Python AI service.
+**AI-powered donation tracking and financial accountability system**
 
-## 1. Pehle ye install karein
+HaqDar ("the one who has the right") shows donors what happens to their money after they donate. Every campaign shows how much was collected, what was spent, the receipt for each expense, and the remaining balance. Organizations must upload a receipt for every expense, the system checks it automatically, and an admin makes the final decision.
 
-- Flutter SDK (3.35 ya naya) aur Android Studio. `flutter doctor` mein errors nahi hone chahiye.
-- Google Chrome (web dashboard ke liye)
-- Sirf Firebase ke liye: Node.js 22 ya 24, aur emulator ke liye Java 21 ya naya
+The app runs on Android and on the web from one Flutter code base, with a Firebase backend.
 
-Zip ko aisi folder mein extract karein jis ke path mein space na ho, maslan `C:\projects\`.
+> Semester project. All names, campaigns and amounts in the screenshots are sample data. Payments run in test mode only.
 
-## 2. Setup (sirf aik dafa)
+## Screenshots
 
-Windows par `START.bat` par double-click karein. Pehli dafa ye setup khud karta hai, phir menu deta hai: 1 web, 2 phone, 3 APK. Mac/Linux par `sh setup.sh` chalayein.
-Ye `android` aur `web` ke folders aap ke Flutter version ke mutabiq banata hai aur packages download karta hai.
+| Welcome | Campaign spending | Donate |
+| --- | --- | --- |
+| ![Welcome screen](docs/screenshots/welcome.png) | ![Campaign details](docs/screenshots/campaign.png) | ![Donate screen](docs/screenshots/donate.png) |
 
-## 3. App chalayein: teen tareeqe
+| Add expense with receipt | Receipt check with alert | Admin panel |
+| --- | --- | --- |
+| ![Add expense](docs/screenshots/addexpense.png) | ![Amount mismatch alert](docs/screenshots/alert.png) | ![Admin panel](docs/screenshots/admin.png) |
 
-### A. Demo mode (Firebase ki zaroorat nahi)
-
-    cd app
-    flutter run              (phone ya Android emulator)
-    flutter run -d chrome    (web dashboard)
-
-Welcome screen par "Donor Demo", "Organization Demo" ya "Admin Demo" dabayein.
-Password se login: `donor@demo.com`, `org@demo.com`, `admin@demo.com`, sab ka password `Demo@123`.
-Data memory mein hota hai, is liye app restart karne par reset ho jata hai.
-
-### B. Firebase emulator (asli backend, aap ke laptop par, bilkul free)
-
-**Windows par aasan tareeqa:** `START.bat` aik dafa chalane ke baad `FREE_FIREBASE.bat` par double-click karein. Neeche wale terminals ki zaroorat nahi. Data save karne ke liye hamesha menu se "Save and close" chunein.
-
-Terminal 1:
-
-    npm install -g firebase-tools
-    cd functions
-    npm install
-    cd ..
-    firebase emulators:start --project demo-transparent-welfare
-
-Terminal 2 (demo accounts aur data ke liye):
-
-    cd functions
-    npm run seed
-
-Terminal 3:
-
-    cd app
-    flutter run -d chrome --dart-define=BACKEND=emulator
-
-Android emulator par bhi yehi command, bas `-d chrome` hata dein. Asli phone ke liye laptop ka IP bhi dein:
-
-    flutter run --dart-define=BACKEND=emulator --dart-define=EMULATOR_HOST=192.168.1.10
-
-Data dekhne ke liye: http://localhost:4000
-
-### C. Apna asli Firebase project
-
-1. https://console.firebase.google.com par project banayein.
-2. **Blaze plan** on karein (Functions aur Storage ke liye zaroori) aur budget alert lagayein.
-3. Authentication mein **Email/Password** aur **Google** on karein.
-4. Firestore Database banayein (Production mode, location `asia-south1`). Storage bhi on karein.
-**Aasan tareeqa:** step 4 ke baad `START.bat` mein **4 (Connect online Firebase)** chunein. Wo step 5 aur 6 khud karta hai. Wapas demo data par jane ke liye `firebase_ready.txt` delete karein.
-
-5. App ko project se jorein:
-
-        firebase login
-        dart pub global activate flutterfire_cli
-        cd app
-        flutterfire configure
-
-   Android aur Web dono select karein. `lib/firebase_options.dart` khud ban jayegi.
-6. Backend deploy karein (project ke main folder se):
-
-        cd functions
-        npm install
-        cd ..
-        firebase deploy --only firestore,storage,functions --project YOUR_PROJECT_ID
-
-   Naye project mein pehli dafa permission ka error aaye to 5 minute baad dobara chalayein.
-7. App chalayein:
-
-        cd app
-        flutter run --dart-define=BACKEND=firebase
-
-**Pehla admin:** app mein normal donor account banayein aur email verify karein. Phir Firebase console > Firestore > `users` > apna record kholein aur `role` ko `admin` kar dein. App mein admin panel khul jayega.
-
-**Google login Android par:** `cd app/android` phir `gradlew signingReport` chalayein, SHA-1 ko Firebase console > Project settings > Android app mein add karein, aur `flutterfire configure` dobara chalayein.
-
-**APK:** `flutter build apk --release --dart-define=BACKEND=firebase`
-**Web:** `flutter build web --dart-define=BACKEND=firebase`, phir `firebase deploy --only hosting --project YOUR_PROJECT_ID`
-
-## 4. Payments
-
-| Tareeqa | Kaise chalta hai |
+| Public dashboard | AI assistant |
 | --- | --- |
-| Card payment (Safepay) | Donor Safepay ke page par pay karta hai. Backend khud Safepay se poochta hai ke payment hui ya nahi, phir donation count hoti hai. |
-| Bank transfer | App organization ka verified IBAN dikhati hai. Donor apni bank app se bhej kar reference likhta hai, organization "Received" dabati hai. Na mile to admin faisla karta hai. |
-| Demo payment | Simulated. Sirf test mode mein nazar aata hai. |
+| ![Public dashboard](docs/screenshots/public.png) | ![Ask screen](docs/screenshots/ask.png) |
 
-Demo mode (3A) mein Safepay ki jagah ek nakli screen aati hai, jahan aap result khud chunti hain. Asli Safepay test page 3B aur 3C mein khulta hai.
+## Features
 
-### Safepay sandbox on karein
+**Donor**
+- Browse approved campaigns by category
+- Donate by card (Safepay sandbox) or bank transfer, and download a PDF receipt
+- See every expense with its receipt, plus verified, pending and available amounts
+- Notifications and impact stories
+- Ask questions about a campaign in English or Roman Urdu
+- Send feedback or a complaint
 
-1. https://sandbox.api.getsafepay.com par account banayein. Developer page se **API key** (`sec_...`) aur **Secret key** copy karein.
-2. `functions/.env.example` ki copy `functions/.env` naam se banayein aur dono keys likhein. `SAFEPAY_ENV=sandbox` rehne dein.
-3. Emulator band kar ke dobara chalayein, ya `firebase deploy --only functions --project YOUR_PROJECT_ID`.
-4. Donate screen par "Card payment, Safepay (test mode)" aa jayega. Sirf Safepay ke test cards use karein: https://docs.getsafepay.com/developers/safepay/test-cards/
+**Organization**
+- Register with a registration certificate (approved by the admin)
+- Create campaigns and confirm bank transfers
+- Add expenses with a receipt photo; the receipt is read automatically and fills the form
+- Share impact stories and generate monthly reports (PDF)
 
-**Webhook (sirf deploy ke baad):** Safepay dashboard > Developers > Endpoints mein ye address dalein:
-`https://asia-south1-YOUR_PROJECT_ID.cloudfunctions.net/safepayWebhook`
-Shared secret ko `.env` mein `SAFEPAY_WEBHOOK_SECRET` par likhein aur functions dobara deploy karein. Is se donation tab bhi confirm hoti hai jab donor app band kar de. Webhook ke baghair app khud check karti hai.
+**Admin**
+- Approve organizations, campaigns and bank accounts
+- Verify receipts: approve, request a correction or reject
+- Review suspicious activity with a risk score
+- Handle complaints and view the audit log of every action
 
-`.env` kisi ko na bhejein aur GitHub par na dalein.
+**Public**
+- A transparency dashboard that opens without login and never shows donor names
 
-**Asli paise lene se pehle:** Safepay ka approved live merchant account zaroori hai. Is version mein tamam card payments aik hi merchant account mein jati hain, organizations mein khud taqseem nahi hotin. Refund bhi app mein nahi hai, wo Safepay dashboard se hota hai. `SAFEPAY_ENV=production` karne par demo payments band ho jati hain.
+## How it works
 
-## 5. Claude AI (Ask assistant)
+1. The admin approves an organization and its campaign.
+2. A donor donates. A bank transfer stays pending until the organization confirms it.
+3. The organization adds an expense with a receipt photo.
+4. The backend checks the expense and raises alerts if something looks wrong.
+5. The admin approves or rejects the expense.
+6. Donors and the public see the verified expense and the updated balance.
 
-`FREE_FIREBASE.bat` mein **5** chunein aur apni Claude API key paste karein (https://platform.claude.com). Phir **4** se band kar ke dobara kholein.
-Key sirf `functions/.env` mein rehti hai, app ya website mein nahi. Donor ka naam ya email Claude ko nahi bheja jata, lekin sawal ka text aur campaign ke records bheje jate hain.
-Jawab ka har number records se milaya jata hai. Number ghalat ho, internet na ho ya credit khatam ho, to built-in jawab dikhta hai. Demo mode aur Netlify link mein Claude nahi chalta.
+The app only reads data. Every change goes through one callable Cloud Function (`api`), which checks the user's role and the data before saving. Firestore rules do not allow any write from the app.
 
-## 5b. AI service (optional)
+### Receipt checks and risk score
 
-Is ke baghair bhi AI features built-in rules se chalte hain. Ye service Isolation Forest, category model aur Gemini se jawab ke alfaaz behtar karti hai.
-
-    cd ai_service
-    pip install -r requirements.txt
-    set AI_SERVICE_KEY=koi-lambi-secret          (Mac/Linux: export)
-    set GEMINI_API_KEY=aap-ki-key                (optional)
-    uvicorn main:app --port 8000
-
-Phir `functions/.env` mein (copy `.env.example` se) URL aur wohi key likhein, aur emulator restart ya deploy karein. Emulator ke liye URL: `http://127.0.0.1:8000`.
-
-### Apni photos lagana
-
-- Har campaign ki photo organization "Create Campaign" mein khud upload karti hai.
-- Default tasveerein `app/assets/images` mein hain (`food.png`, `medical.png`, `hero.png` waghera). Apni photo ko isi naam se `.png` mein rakh dein to wahi nazar aayegi.
-- Sirf wo photos lagayein jin ki ijazat ho, maslan apni khenchi hui ya free licence wali.
-
-## 6. Folders
-
-| Folder | Kaam |
+| Check | Points |
 | --- | --- |
-| `app/lib/features` | Donor, organization, admin, login aur public screens |
-| `app/lib/backend` | `firebase_store.dart` (Firebase) aur `demo_store.dart` (demo data) |
-| `app/lib/services` | OCR, receipt parser, PDF, push notifications |
-| `functions/src/core.js` | Tamam actions: donate, expense, approve, reports |
-| `functions/src/safepay.js` | Safepay payment aur webhook signature |
-| `functions/src/claude.js` | Claude se Ask assistant ke jawab |
-| `functions/src/logic.js` | AI checks, risk score, assistant |
-| `firestore.rules` | App sirf read kar sakti hai; har tabdeeli Functions se hoti hai |
+| Same or very similar receipt used again | 40 |
+| Amount differs from the amount on the receipt | 30 |
+| Expense is higher than the available balance | 30 |
+| Amount far above earlier expenses in the same category | 20 |
+| Many expenses just before the campaign deadline | 20 |
+| Several rejected receipts from the same organization | 15 |
+
+Points of open alerts are added: below 30 is Low, 30 to 59 is Medium, 60 or more is High. These are fixed rules, so every alert has a clear reason. An alert is a warning, not proof of fraud.
+
+### AI
+
+- **Claude AI** answers donor questions from the campaign records. Only campaign figures are sent, never names, emails or phone numbers. Every number in the answer is checked against the records; if one does not match, or Claude is unavailable, a built-in answer is shown instead.
+- **Receipt reading (OCR)**: Google ML Kit on Android and Tesseract.js in the browser.
+- **Optional Python service**: Isolation Forest for unusual amounts and a category model.
+
+## Tech stack
+
+| Part | Technology |
+| --- | --- |
+| App | Flutter (Dart), Android and web |
+| Backend | Firebase Cloud Functions (Node.js) |
+| Database | Cloud Firestore |
+| Login | Firebase Authentication |
+| Files | Firebase Storage |
+| Notifications | Firebase Cloud Messaging |
+| AI | Claude API, Google ML Kit, Tesseract.js |
+| Payments | Safepay (sandbox) |
+| Optional AI service | Python, FastAPI, scikit-learn |
+
+## Getting started
+
+### Requirements
+- Flutter SDK 3.35 or newer, and Google Chrome
+- For the Firebase emulator: Node.js 22 or 24 and Java 21 or newer
+- Android Studio, only for running on a phone or building an APK
+
+Keep the project in a folder without spaces in its path, for example `C:\projects\`.
+
+### Quick start on Windows
+1. Run `START.bat` once. It sets up the project and opens a menu (1 web, 2 phone, 3 APK).
+2. For the full backend on your own computer, run `FREE_FIREBASE.bat` and choose **1**. It starts the Firebase emulator, adds sample data and opens the app in Chrome. Always close it with **Save and close**.
+
+### Manual start
+
+Demo mode (sample data in memory, no Firebase needed):
+
+```bash
+cd app
+flutter run -d chrome
+```
+
+Firebase emulator (three terminals):
+
+```bash
+# 1. backend
+npm install -g firebase-tools
+cd functions && npm install && cd ..
+firebase emulators:start --project demo-transparent-welfare
+
+# 2. sample accounts and data
+cd functions && npm run seed
+
+# 3. app
+cd app
+flutter run -d chrome --dart-define=BACKEND=emulator
+```
+
+The emulator dashboard is at http://localhost:4000.
+
+### Demo accounts
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Donor | donor@demo.com | Demo@123 |
+| Organization | org@demo.com | Demo@123 |
+| Admin | admin@demo.com | Demo@123 |
+
+The welcome screen also has one-tap demo buttons.
+
+## Configuration
+
+Copy `functions/.env.example` to `functions/.env` and add only the keys you need:
+
+| Key | Used for |
+| --- | --- |
+| `ANTHROPIC_API_KEY` | Claude answers in the Ask assistant |
+| `SAFEPAY_API_KEY`, `SAFEPAY_SECRET_KEY` | Card payments in Safepay sandbox |
+| `AI_SERVICE_URL`, `AI_SERVICE_KEY` | Optional Python AI service |
+
+Without these keys the app still works: the assistant uses built-in answers and card payments are hidden.
+
+**Never commit `functions/.env`.** It is listed in `.gitignore`.
+
+## Project structure
+
+| Folder | Contents |
+| --- | --- |
+| `app/lib/main.dart` | App start and role-based home screen |
+| `app/lib/features` | Screens for donor, organization, admin, login and the public dashboard |
+| `app/lib/backend` | Firebase and demo data sources |
+| `app/lib/services` | AI, OCR, receipt parser, camera, PDF, notifications |
+| `functions/src/index.js` | Entry point of the backend |
+| `functions/src/core.js` | All actions: donate, expenses, reviews, reports |
+| `functions/src/logic.js` | Alert rules, risk score and built-in assistant answers |
+| `functions/src/claude.js` | Claude API call and answer check |
+| `functions/src/safepay.js` | Safepay payments and signature check |
+| `firestore.rules`, `storage.rules` | Security rules |
 | `ai_service` | Optional Python AI service |
 
-## 7. Tests
+## Tests
 
-    cd functions && npm install && npm test
-    cd app && flutter test
-    cd ai_service && pip install pytest && python -m pytest
+```bash
+cd functions && npm test          # backend
+cd app && flutter test            # app
+cd ai_service && python -m pytest # optional AI service
+```
 
-## 8. Viva ke liye 5 minute ka demo
+## Limitations
 
-1. **Donor:** Food for Families kholein, Rs. 1,000 donate karein, timeline aur PDF receipt dekhein.
-2. **Donor:** "Ask" mein poochein: "Kitna expense verify hua?"
-3. **Donor:** card payment ko fail kar ke dikhayein ke total nahi badalta.
-   Phir bank transfer karein, aur **Organization** > Donations > "Transfers to confirm" se confirm karein.
-4. **Organization:** Android app se receipt scan karein, details check kar ke submit karein.
-5. **Admin:** Receipt Verification mein "Delivery of packages" kholein. Entered Rs. 5,000 hai aur receipt par Rs. 4,000, is liye AI alert hai.
-6. **Admin:** Suspicious Activity mein risk score, aur Audit Logs mein poora record dikhayein.
+- Payments run in Safepay sandbox only. Live payments need an approved merchant account.
+- Bank transfers are confirmed manually by the organization.
+- A very convincing fake receipt may not be detected; the admin makes the final decision.
+- The app does not yet prove that help reached the final recipient.
+- For the demo, the backend runs locally in the Firebase emulator.
 
-Demo mode mein role badalne ke liye Logout karein; data app band karne tak rehta hai.
+## Future work
 
-## 9. Limits jo proposal mein bhi hain
-
-- Card payments sandbox mein hain. Asli paison ke liye merchant approval chahiye.
-- OCR sirf Android app mein chalta hai. Web par details khud likhni hoti hain.
-- Receipt asli hai ya nahi, ye faisla admin karta hai. AI sirf warning deta hai.
-- Impact Stories shamil hain. Baqi Level 3 features (QR, monthly recurring payment, nearby organizations, Urdu interface) is version mein nahi hain.
-
-## 10. Masla aaye to
-
-| Error | Hal |
-| --- | --- |
-| `flutter` is not recognized | Flutter ki `bin` folder PATH mein add karein |
-| Version solving failed | `flutter upgrade`, phir `START.bat` dobara |
-| minSdkVersion error | `app/android/app/build.gradle.kts` mein `minSdk = 24` karein |
-| Donate mein Safepay nazar nahi aata | `functions/.env` mein dono keys check karein, phir emulator restart ya deploy |
-| Port already in use | Purana emulator band karein |
-| Firebase is not set up yet | Step C5 (`flutterfire configure`) rehta hai |
-| Account bana lekin "Complete your profile" aata hai | Functions deploy nahi hue; step C6 dekhein |
+- Live payments through a payment gateway with automatic confirmation (webhooks)
+- Confirmation from the person who receives help
+- Two-step approval for large expenses
+- Deploying the backend online and a pilot with a real welfare organization
